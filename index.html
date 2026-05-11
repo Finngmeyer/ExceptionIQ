@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExceptionIQ — PO Exception Triage</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #f7f8fa;
+  --white:     #ffffff;
+  --navy:      #0f1f3d;
+  --navy2:     #162a52;
+  --slate:     #2d3f5e;
+  --blue:      #1d4ed8;
+  --blue-lt:   #eff6ff;
+  --blue-md:   #bfdbfe;
+  --green:     #15803d;
+  --green-lt:  #f0fdf4;
+  --green-md:  #bbf7d0;
+  --amber:     #b45309;
+  --amber-lt:  #fffbeb;
+  --amber-md:  #fde68a;
+  --red:       #b91c1c;
+  --red-lt:    #fef2f2;
+  --red-md:    #fecaca;
+  --purple:    #7c3aed;
+  --purple-lt: #f5f3ff;
+  --purple-md: #ddd6fe;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+  --border:    #e2e8f0;
+  --border2:   #cbd5e1;
+  --text:      #0f172a;
+  --mono:      'JetBrains Mono', monospace;
+  --display:   'Syne', sans-serif;
+  --body:      'Instrument Sans', sans-serif;
+  --r:         8px;
+  --sh:        0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --sh2:       0 4px 16px rgba(0,0,0,.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--body); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--navy);
+  height: 52px;
+  display: flex; align-items: center;
+  padding: 0 40px; gap: 0;
+  position: sticky; top: 0; z-index: 200;
+}
+.topbar-logo {
+  font-family: var(--display);
+  font-size: 14px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: #fff; text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-pip { width: 8px; height: 8px; background: #3b82f6; border-radius: 2px; }
+.topbar-div { width: 1px; height: 20px; background: rgba(255,255,255,.12); margin: 0 22px; }
+.topbar-sub { font-family: var(--mono); font-size: 10px; color: rgba(255,255,255,.4); letter-spacing: .1em; text-transform: uppercase; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-pill {
+  font-family: var(--mono); font-size: 9px; font-weight: 500;
+  letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 3px;
+  background: rgba(59,130,246,.15);
+  border: 1px solid rgba(59,130,246,.3);
+  color: #93c5fd;
+}
+
+/* ── LAYOUT ── */
+.page-wrap {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  min-height: calc(100vh - 52px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  padding: 28px 24px;
+  overflow-y: auto;
+  position: sticky;
+  top: 52px;
+  height: calc(100vh - 52px);
+}
+.sidebar-title {
+  font-family: var(--display);
+  font-size: 17px; font-weight: 800;
+  color: var(--navy); margin-bottom: 4px; letter-spacing: -.2px;
+}
+.sidebar-sub { font-size: 12px; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: var(--slate); letter-spacing: .04em;
+  text-transform: uppercase; margin-bottom: 5px;
+}
+.form-label .req { color: var(--red); margin-left: 2px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--body);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(29,78,216,.1);
+  background: var(--white);
+}
+.form-input::placeholder { color: var(--muted2); }
+.form-textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+.form-select option { background: white; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.form-divider {
+  height: 1px; background: var(--border);
+  margin: 20px 0 18px;
+}
+.form-section-label {
+  font-family: var(--mono);
+  font-size: 9px; font-weight: 600;
+  color: var(--muted2); letter-spacing: .12em;
+  text-transform: uppercase; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.form-section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.submit-btn {
+  width: 100%; padding: 13px;
+  background: var(--navy);
+  color: #fff; border: none;
+  border-radius: var(--r);
+  font-family: var(--display);
+  font-size: 14px; font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 4px;
+}
+.submit-btn:hover { background: var(--navy2); transform: translateY(-1px); box-shadow: var(--sh2); }
+
+.clear-btn {
+  width: 100%; padding: 9px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--body);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .15s;
+  margin-top: 8px;
+}
+.clear-btn:hover { color: var(--text); border-color: var(--border2); }
+
+/* ── MAIN CONTENT ── */
+.content { padding: 32px 36px 60px; }
+
+/* Empty state */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 500px; text-align: center;
+  gap: 16px;
+}
+.empty-icon { font-size: 48px; opacity: .3; }
+.empty-title { font-family: var(--display); font-size: 20px; font-weight: 700; color: var(--navy); opacity: .4; }
+.empty-sub { font-size: 13px; color: var(--muted2); max-width: 320px; line-height: 1.6; }
+.empty-arrow {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted2);
+  border: 1px dashed var(--border2);
+  padding: 8px 16px; border-radius: 20px;
+}
+
+/* Results */
+.result-area { display: none; }
+.result-area.show { display: block; }
+
+/* Disposition banner */
+.disposition-banner {
+  border-radius: 12px; padding: 24px 28px;
+  margin-bottom: 20px;
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 20px; align-items: center;
+  position: relative; overflow: hidden;
+  border: 1px solid;
+}
+.disposition-banner::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+}
+.disposition-banner.approve { background: var(--green-lt); border-color: var(--green-md); }
+.disposition-banner.approve::before { background: var(--green); }
+.disposition-banner.reject { background: var(--red-lt); border-color: var(--red-md); }
+.disposition-banner.reject::before { background: var(--red); }
+.disposition-banner.escalate-mgr { background: var(--amber-lt); border-color: var(--amber-md); }
+.disposition-banner.escalate-mgr::before { background: var(--amber); }
+.disposition-banner.escalate-vp { background: var(--purple-lt); border-color: var(--purple-md); }
+.disposition-banner.escalate-vp::before { background: var(--purple); }
+
+.disp-icon { font-size: 36px; }
+.disp-text {}
+.disp-eyebrow { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.disposition-banner.approve .disp-eyebrow { color: var(--green); }
+.disposition-banner.reject .disp-eyebrow { color: var(--red); }
+.disposition-banner.escalate-mgr .disp-eyebrow { color: var(--amber); }
+.disposition-banner.escalate-vp .disp-eyebrow { color: var(--purple); }
+.disp-verdict { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--navy); margin-bottom: 4px; letter-spacing: -.2px; }
+.disp-sub { font-size: 13px; color: var(--muted); }
+.disp-score-wrap { text-align: right; }
+.disp-score { font-family: var(--mono); font-size: 42px; font-weight: 600; line-height: 1; display: block; }
+.disposition-banner.approve .disp-score { color: var(--green); }
+.disposition-banner.reject .disp-score { color: var(--red); }
+.disposition-banner.escalate-mgr .disp-score { color: var(--amber); }
+.disposition-banner.escalate-vp .disp-score { color: var(--purple); }
+.disp-score-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .06em; margin-top: 2px; }
+
+/* Grid layout */
+.result-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; margin-bottom: 16px; }
+
+/* Cards */
+.card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--sh); }
+.card-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--navy); }
+.card-sub { font-size: 11px; color: var(--muted); }
+.card-body { padding: 18px; }
+
+/* Rationale */
+.rationale-text { font-size: 14px; color: var(--slate); line-height: 1.8; }
+.rationale-text strong { color: var(--navy); font-weight: 600; }
+
+/* Factor grid */
+.factor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.factor-item {
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+.factor-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.factor-val { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--navy); }
+.factor-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; margin-top: 3px; }
+.badge-green { background: var(--green-lt); color: var(--green); }
+.badge-amber { background: var(--amber-lt); color: var(--amber); }
+.badge-red   { background: var(--red-lt);   color: var(--red);   }
+.badge-blue  { background: var(--blue-lt);  color: var(--blue);  }
+
+/* Risk meter */
+.risk-meter-wrap { padding: 16px 18px; }
+.risk-meter-label-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.risk-meter-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.risk-meter-val { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+.risk-meter-bg { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+.risk-meter-fill { height: 100%; border-radius: 5px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+.risk-segments { display: flex; justify-content: space-between; margin-top: 4px; }
+.risk-seg { font-size: 9px; color: var(--muted2); font-family: var(--mono); }
+
+/* Actions list */
+.actions-list { display: flex; flex-direction: column; gap: 8px; }
+.action-item {
+  display: flex; gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  font-size: 13px; line-height: 1.5;
+  background: var(--bg);
+}
+.action-num {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--blue); flex-shrink: 0;
+  background: var(--blue-lt); border: 1px solid var(--blue-md);
+  width: 22px; height: 22px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.action-text { color: var(--slate); }
+.action-text strong { color: var(--navy); }
+.action-owner {
+  margin-left: auto; flex-shrink: 0;
+  font-family: var(--mono); font-size: 9px;
+  color: var(--muted); letter-spacing: .04em;
+  background: var(--white);
+  border: 1px solid var(--border);
+  padding: 2px 6px; border-radius: 3px;
+  align-self: flex-start;
+}
+
+/* Escalation path */
+.esc-path { display: flex; flex-direction: column; gap: 0; padding: 14px 16px; }
+.esc-node {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding-bottom: 16px; position: relative;
+}
+.esc-node:last-child { padding-bottom: 0; }
+.esc-node-left { display: flex; flex-direction: column; align-items: center; }
+.esc-circle {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+  border: 2px solid;
+}
+.esc-circle.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.esc-circle.done   { background: var(--green-lt); border-color: var(--green); color: var(--green); }
+.esc-circle.future { background: var(--bg); border-color: var(--border2); color: var(--muted2); }
+.esc-line { width: 2px; flex: 1; background: var(--border); margin-top: 4px; min-height: 16px; }
+.esc-node:last-child .esc-line { display: none; }
+.esc-node-right { padding-top: 2px; }
+.esc-role { font-size: 13px; font-weight: 600; color: var(--navy); }
+.esc-role.active { color: var(--blue); }
+.esc-detail { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.esc-sla { font-family: var(--mono); font-size: 10px; color: var(--muted2); margin-top: 3px; }
+
+/* PO summary bar */
+.po-summary {
+  display: flex; gap: 0;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: var(--sh);
+}
+.po-field {
+  padding: 14px 18px;
+  border-right: 1px solid var(--border);
+  flex: 1;
+}
+.po-field:last-child { border-right: none; }
+.po-field-label { font-size: 10px; font-weight: 700; color: var(--muted2); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 3px; }
+.po-field-val { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--navy); }
+.po-field-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* Timestamp */
+.timestamp { font-family: var(--mono); font-size: 10px; color: var(--muted2); text-align: right; margin-top: 12px; }
+
+/* Animations */
+.fade-in { animation: fi .35s ease both; }
+@keyframes fi { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.fd1{animation-delay:.04s} .fd2{animation-delay:.08s} .fd3{animation-delay:.12s} .fd4{animation-delay:.16s} .fd5{animation-delay:.20s}
+
+/* Preset examples */
+.preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+.preset-btn {
+  font-size: 11px; padding: 4px 10px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; cursor: pointer;
+  color: var(--muted); font-family: var(--body);
+  transition: all .15s;
+}
+.preset-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-lt); }
+
+@media(max-width:900px){
+  .page-wrap{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto}
+  .content{padding:20px}
+  .result-grid{grid-template-columns:1fr}
+  .disposition-banner{grid-template-columns:auto 1fr}
+  .disp-score-wrap{display:none}
+  .factor-grid{grid-template-columns:1fr}
+  .po-summary{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<nav class="topbar">
+  <a class="topbar-logo" href="#">
+    <div class="logo-pip"></div>
+    ExceptionIQ
+  </a>
+  <div class="topbar-div"></div>
+  <span class="topbar-sub">PO Exception Triage Assistant</span>
+  <div class="topbar-right">
+    <span class="topbar-pill">MIS 435 · Part 3</span>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Exception Input</div>
+    <div class="sidebar-sub">Enter the purchase order details and exception information. The system will triage instantly.</div>
+
+    <!-- Presets -->
+    <div class="preset-row">
+      <button class="preset-btn" onclick="loadPreset('price')">📈 Price Variance</button>
+      <button class="preset-btn" onclick="loadPreset('late')">⏰ Late Delivery</button>
+      <button class="preset-btn" onclick="loadPreset('quality')">🔴 Quality Hold</button>
+      <button class="preset-btn" onclick="loadPreset('qty')">📦 Qty Discrepancy</button>
+    </div>
+
+    <!-- PO Info -->
+    <div class="form-section-label">Purchase Order</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">PO Number <span class="req">*</span></label>
+        <input class="form-input" id="poNum" type="text" placeholder="PO-2024-0847" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">PO Date</label>
+        <input class="form-input" id="poDate" type="date" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Supplier Name <span class="req">*</span></label>
+      <input class="form-input" id="supplier" type="text" placeholder="e.g. Precision Aero Components LLC" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Original PO Value</label>
+        <input class="form-input" id="poValue" type="number" placeholder="149,760" min="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Exception Amount</label>
+        <input class="form-input" id="excAmt" type="number" placeholder="12,480" min="0" />
+      </div>
+    </div>
+
+    <div class="form-divider"></div>
+    <div class="form-section-label">Exception Details</div>
+
+    <div class="form-group">
+      <label class="form-label">Exception Type <span class="req">*</span></label>
+      <select class="form-select" id="excType">
+        <option value="">Select type…</option>
+        <option value="price">Price Variance</option>
+        <option value="quantity">Quantity Discrepancy</option>
+        <option value="late">Late Delivery</option>
+        <option value="quality">Quality Hold</option>
+        <option value="payment">Payment Dispute</option>
+        <option value="scope">Scope Change</option>
+      </select>
+    </div>
+
+    <div class="form-group" id="daysLateGroup" style="display:none;">
+      <label class="form-label">Days Late / Overdue</label>
+      <input class="form-input" id="daysLate" type="number" placeholder="0" min="0" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Part / Item Criticality <span class="req">*</span></label>
+      <select class="form-select" id="criticality">
+        <option value="">Select criticality…</option>
+        <option value="flight">Flight Critical — airworthiness impact</option>
+        <option value="safety">Safety Critical — personnel risk</option>
+        <option value="production">Production Essential — line stoppage risk</option>
+        <option value="noncritical">Non-Critical — general MRO / indirect</option>
+      </select>
+    </div>
+
+    <div class="form-divider"></div>
+    <div class="form-section-label">Supplier Profile</div>
+
+    <div class="form-group">
+      <label class="form-label">Supplier Performance Rating</label>
+      <select class="form-select" id="supplierRating">
+        <option value="excellent">Excellent — OTD >98%, zero quality escapes</option>
+        <option value="good">Good — OTD >90%, minor issues resolved quickly</option>
+        <option value="fair">Fair — OTD 75–90%, recurring minor issues</option>
+        <option value="poor">Poor — OTD <75%, open corrective actions</option>
+        <option value="new">New Supplier — insufficient history</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Prior Exceptions (12mo)</label>
+        <input class="form-input" id="priorExc" type="number" placeholder="0" min="0" max="99" value="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sourcing Strategy</label>
+        <select class="form-select" id="sourcing">
+          <option value="single">Single Source</option>
+          <option value="dual">Dual Source</option>
+          <option value="multi">Multi Source</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Exception Notes</label>
+      <textarea class="form-textarea" id="notes" placeholder="Optional: add context, buyer observations, or supplier explanation…"></textarea>
+    </div>
+
+    <button class="submit-btn" onclick="runTriage()">▶ Run Triage Analysis</button>
+    <button class="clear-btn" onclick="clearForm()">Clear Form</button>
+  </aside>
+
+  <!-- ── CONTENT ── -->
+  <main class="content">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">No Exception Loaded</div>
+      <div class="empty-sub">Fill in the PO details on the left and click "Run Triage Analysis" — or use a preset scenario to see the tool in action.</div>
+      <div class="empty-arrow">← Try a preset: "📈 Price Variance" or "🔴 Quality Hold"</div>
+    </div>
+
+    <!-- Results -->
+    <div class="result-area" id="resultArea">
+
+      <!-- PO Summary bar -->
+      <div class="po-summary fade-in fd1" id="poSummaryBar"></div>
+
+      <!-- Disposition banner -->
+      <div class="disposition-banner fade-in fd2" id="dispositionBanner">
+        <div class="disp-icon" id="dispIcon"></div>
+        <div class="disp-text">
+          <div class="disp-eyebrow" id="dispEyebrow"></div>
+          <div class="disp-verdict" id="dispVerdict"></div>
+          <div class="disp-sub" id="dispSub"></div>
+        </div>
+        <div class="disp-score-wrap">
+          <span class="disp-score" id="dispScore"></span>
+          <div class="disp-score-label">RISK SCORE</div>
+        </div>
+      </div>
+
+      <!-- Main grid -->
+      <div class="result-grid">
+        <!-- Left col -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+
+          <!-- Rationale -->
+          <div class="card fade-in fd3">
+            <div class="card-head">
+              <div class="card-title">Triage Rationale</div>
+              <div class="card-sub">System-generated analysis</div>
+            </div>
+            <div class="card-body">
+              <div class="rationale-text" id="rationaleText"></div>
+            </div>
+          </div>
+
+          <!-- Factor grid -->
+          <div class="card fade-in fd3">
+            <div class="card-head">
+              <div class="card-title">Exception Factors</div>
+              <div class="card-sub">Key inputs driving the recommendation</div>
+            </div>
+            <div class="card-body">
+              <div class="factor-grid" id="factorGrid"></div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="card fade-in fd4">
+            <div class="card-head">
+              <div class="card-title">Recommended Actions</div>
+              <div class="card-sub">Prioritized by urgency</div>
+            </div>
+            <div class="card-body">
+              <div class="actions-list" id="actionsList"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right col -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+
+          <!-- Risk meter -->
+          <div class="card fade-in fd3">
+            <div class="card-head"><div class="card-title">Risk Score</div></div>
+            <div class="risk-meter-wrap">
+              <div class="risk-meter-label-row">
+                <span class="risk-meter-label">Composite Risk</span>
+                <span class="risk-meter-val" id="riskVal">—</span>
+              </div>
+              <div class="risk-meter-bg">
+                <div class="risk-meter-fill" id="riskFill" style="width:0%"></div>
+              </div>
+              <div class="risk-segments">
+                <span class="risk-seg">LOW</span>
+                <span class="risk-seg">MED</span>
+                <span class="risk-seg">HIGH</span>
+                <span class="risk-seg">CRITICAL</span>
+              </div>
+            </div>
+            <div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:8px;" id="riskBreakdown"></div>
+          </div>
+
+          <!-- Escalation path -->
+          <div class="card fade-in fd4">
+            <div class="card-head"><div class="card-title">Escalation Path</div></div>
+            <div class="esc-path" id="escPath"></div>
+          </div>
+
+          <!-- SLA card -->
+          <div class="card fade-in fd5">
+            <div class="card-head"><div class="card-title">Resolution SLA</div></div>
+            <div class="card-body">
+              <div id="slaContent"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="timestamp" id="timestamp"></div>
+
+    </div><!-- /result-area -->
+  </main>
+</div>
+
+<script>
+// ── PRESETS ───────────────────────────────────────────────────────────────────
+const PRESETS = {
+  price: {
+    poNum:'PO-2024-1142', poDate:'2024-09-10', supplier:'Precision Aero Components LLC',
+    poValue:149760, excAmt:18720, excType:'price', criticality:'production',
+    supplierRating:'good', priorExc:1, sourcing:'dual', daysLate:0,
+    notes:'Supplier citing 12.5% increase in 7075-T6 aluminum billet costs due to market conditions. No prior agreement on price escalation clause in contract.'
+  },
+  late: {
+    poNum:'PO-2024-0893', poDate:'2024-07-22', supplier:'GlobalMach Industries LLC',
+    poValue:87400, excAmt:0, excType:'late', criticality:'flight', daysLate:34,
+    supplierRating:'fair', priorExc:3, sourcing:'single',
+    notes:'Supplier reporting machine downtime due to unplanned maintenance. No substitute supplier currently qualified for this geometry. Production line impact begins Day 40.'
+  },
+  quality: {
+    poNum:'PO-2024-0761', poDate:'2024-06-05', supplier:'Apex Precision Works',
+    poValue:62300, excAmt:0, excType:'quality', criticality:'flight', daysLate:0,
+    supplierRating:'good', priorExc:0, sourcing:'single',
+    notes:'Incoming inspection found 14 of 120 parts failing dimensional check on critical bore diameter. Supplier requested to perform root cause analysis. Parts quarantined.'
+  },
+  qty: {
+    poNum:'PO-2024-1208', poDate:'2024-10-01', supplier:'Western Fastener Supply Co.',
+    poValue:8400, excAmt:840, excType:'quantity', criticality:'noncritical', daysLate:0,
+    supplierRating:'excellent', priorExc:0, sourcing:'multi',
+    notes:'Received 1,080 units against PO for 1,200 units. Supplier invoicing full amount. Shortage attributed to packaging error at warehouse.'
+  }
+};
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  if (!p) return;
+  setVal('poNum', p.poNum); setVal('poDate', p.poDate||'');
+  setVal('supplier', p.supplier); setVal('poValue', p.poValue);
+  setVal('excAmt', p.excAmt||''); setVal('excType', p.excType);
+  setVal('criticality', p.criticality); setVal('supplierRating', p.supplierRating);
+  setVal('priorExc', p.priorExc); setVal('sourcing', p.sourcing);
+  setVal('daysLate', p.daysLate||''); setVal('notes', p.notes||'');
+  toggleDaysLate();
+  runTriage();
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+document.getElementById('excType').addEventListener('change', toggleDaysLate);
+function toggleDaysLate() {
+  const v = document.getElementById('excType').value;
+  document.getElementById('daysLateGroup').style.display = v==='late' ? 'block' : 'none';
+}
+
+// ── TRIAGE ENGINE ─────────────────────────────────────────────────────────────
+function runTriage() {
+  const poNum       = document.getElementById('poNum').value.trim();
+  const supplier    = document.getElementById('supplier').value.trim();
+  const poValue     = +document.getElementById('poValue').value || 0;
+  const excAmt      = +document.getElementById('excAmt').value || 0;
+  const excType     = document.getElementById('excType').value;
+  const criticality = document.getElementById('criticality').value;
+  const rating      = document.getElementById('supplierRating').value;
+  const priorExc    = +document.getElementById('priorExc').value || 0;
+  const sourcing    = document.getElementById('sourcing').value;
+  const daysLate    = +document.getElementById('daysLate').value || 0;
+  const notes       = document.getElementById('notes').value.trim();
+  const poDate      = document.getElementById('poDate').value;
+
+  if (!poNum || !supplier || !excType || !criticality) {
+    alert('Please fill in PO Number, Supplier, Exception Type, and Part Criticality.'); return;
+  }
+
+  const variancePct = poValue > 0 ? (excAmt / poValue) * 100 : 0;
+
+  // ── RISK SCORE ─────────────────────────────────────────────────────────────
+  let riskScore = 0;
+
+  // Criticality
+  const critScore = { flight:40, safety:35, production:20, noncritical:5 };
+  riskScore += critScore[criticality] || 10;
+
+  // Exception type base
+  const typeScore = { price:15, quantity:12, late:18, quality:25, payment:8, scope:10 };
+  riskScore += typeScore[excType] || 10;
+
+  // Variance magnitude
+  if (excType==='price' || excType==='quantity') {
+    if (variancePct > 20) riskScore += 20;
+    else if (variancePct > 10) riskScore += 12;
+    else if (variancePct > 5) riskScore += 6;
+    else riskScore += 2;
+  }
+
+  // Days late
+  if (excType==='late') {
+    if (daysLate > 60) riskScore += 20;
+    else if (daysLate > 30) riskScore += 14;
+    else if (daysLate > 14) riskScore += 8;
+    else riskScore += 3;
+  }
+
+  // Supplier rating
+  const ratingScore = { excellent:-8, good:0, fair:8, poor:16, new:10 };
+  riskScore += ratingScore[rating] || 0;
+
+  // Prior exceptions
+  riskScore += Math.min(priorExc * 4, 16);
+
+  // Sourcing
+  if (sourcing==='single') riskScore += 10;
+  else if (sourcing==='dual') riskScore += 3;
+
+  riskScore = Math.min(100, Math.max(0, riskScore));
+
+  // ── DISPOSITION ────────────────────────────────────────────────────────────
+  let disposition, icon, cls, sub;
+  const isCritical = criticality==='flight' || criticality==='safety';
+  const isHighVar  = variancePct > 10;
+  const isPoorSupp = rating==='poor' || rating==='new';
+
+  if (excType==='quality' && isCritical) {
+    disposition='ESCALATE TO VP'; cls='escalate-vp'; icon='🚨';
+    sub='Flight/safety-critical quality escape requires immediate VP Procurement and Quality Engineering review.';
+  } else if (excType==='late' && isCritical && daysLate > 30) {
+    disposition='ESCALATE TO VP'; cls='escalate-vp'; icon='🚨';
+    sub='Extended delay on flight-critical component with single-source risk requires executive action.';
+  } else if (riskScore >= 70) {
+    disposition='ESCALATE TO MANAGER'; cls='escalate-mgr'; icon='⚠️';
+    sub='Risk profile exceeds buyer authority. Procurement Manager review required before resolution.';
+  } else if (riskScore >= 45 || (isPoorSupp && variancePct > 5) || (excType==='quality')) {
+    disposition='ESCALATE TO MANAGER'; cls='escalate-mgr'; icon='⚠️';
+    sub='Multiple compounding risk factors require management visibility before disposition.';
+  } else if (riskScore <= 25 && !isCritical && variancePct <= 5) {
+    disposition='APPROVE'; cls='approve'; icon='✅';
+    sub='Exception is within buyer authority limits. Low risk — approve and document.';
+  } else if ((excType==='price' && variancePct > 15 && rating!=='excellent') || isPoorSupp) {
+    disposition='REJECT — REQUEST CREDIT'; cls='reject'; icon='❌';
+    sub='Variance exceeds acceptable threshold. Reject invoice and request supplier credit memo.';
+  } else {
+    disposition='APPROVE WITH CONDITIONS'; cls='approve'; icon='✅';
+    sub='Approvable within buyer authority — conditions and corrective action notice required.';
+  }
+
+  // ── RATIONALE ──────────────────────────────────────────────────────────────
+  const excLabel = {price:'price variance',quantity:'quantity discrepancy',late:'late delivery',quality:'quality hold',payment:'payment dispute',scope:'scope change'}[excType]||excType;
+  const critLabel = {flight:'flight-critical',safety:'safety-critical',production:'production-essential',noncritical:'non-critical'}[criticality]||criticality;
+  const ratingLabel = {excellent:'excellent',good:'good',fair:'fair',poor:'poor',new:'a new supplier with limited history'}[rating]||rating;
+  const sourcingLabel = {single:'single-sourced',dual:'dual-sourced',multi:'multi-sourced'}[sourcing]||sourcing;
+  const supplierName = supplier || 'the supplier';
+
+  let rationale = `This exception involves a <strong>${excLabel}</strong> on a <strong>${critLabel} part</strong> `;
+  if (poValue > 0) rationale += `valued at <strong>$${poValue.toLocaleString()}</strong>. `;
+
+  if (excType==='price' && excAmt > 0) {
+    rationale += `<strong>${supplierName}</strong> is requesting a <strong>${variancePct.toFixed(1)}% price increase</strong> amounting to <strong>$${excAmt.toLocaleString()}</strong>. `;
+    if (variancePct > 10) rationale += `This variance exceeds the standard 5% buyer-authority threshold and requires documented justification. `;
+    else rationale += `This variance is within manageable range but requires contract review and documentation before approval. `;
+  } else if (excType==='late') {
+    rationale += `<strong>${supplierName}</strong> is <strong>${daysLate} days overdue</strong> on delivery. `;
+    if (sourcing==='single') rationale += `The part is <strong>${sourcingLabel}</strong>, meaning no alternate supplier can be activated without qualification effort. `;
+    if (isCritical && daysLate > 30) rationale += `The duration and criticality combination creates immediate production risk that cannot be resolved at the buyer level. `;
+  } else if (excType==='quality') {
+    rationale += `A quality hold has been placed pending root cause analysis. `;
+    if (isCritical) rationale += `For flight or safety-critical parts, quality escapes must be reviewed by Quality Engineering and cannot be dispositioned by procurement alone. `;
+  } else if (excType==='quantity') {
+    rationale += `A quantity discrepancy of <strong>${variancePct.toFixed(1)}%</strong> has been identified between PO quantity and invoiced/delivered quantity. `;
+  }
+
+  rationale += `<br><br>Supplier performance is rated <strong>${ratingLabel}</strong>`;
+  if (priorExc > 0) rationale += ` with <strong>${priorExc} prior exception${priorExc>1?'s':''}</strong> in the last 12 months`;
+  rationale += `. `;
+
+  if (notes) rationale += `Additional context: <em>${notes}</em>`;
+
+  rationale += ` The composite risk score of <strong>${riskScore}/100</strong> ${riskScore>=70?'indicates a high-risk exception requiring management oversight':'reflects the combined impact of criticality, variance magnitude, and supplier history'}.`;
+
+  // ── FACTORS ────────────────────────────────────────────────────────────────
+  const factors = [
+    { label:'Exception Type', val: excLabel.charAt(0).toUpperCase()+excLabel.slice(1), badge: {price:'badge-amber',quantity:'badge-amber',late:'badge-red',quality:'badge-red',payment:'badge-blue',scope:'badge-blue'}[excType] },
+    { label:'Part Criticality', val: critLabel.charAt(0).toUpperCase()+critLabel.slice(1), badge: isCritical?'badge-red':'production'===criticality?'badge-amber':'badge-green' },
+    { label:'Variance %', val: excAmt>0 ? variancePct.toFixed(1)+'%' : daysLate>0 ? daysLate+' days' : 'N/A', badge: variancePct>10||daysLate>30?'badge-red':variancePct>5||daysLate>14?'badge-amber':'badge-green' },
+    { label:'Supplier Rating', val: rating.charAt(0).toUpperCase()+rating.slice(1), badge: {excellent:'badge-green',good:'badge-green',fair:'badge-amber',poor:'badge-red',new:'badge-amber'}[rating] },
+    { label:'Prior Exceptions', val: priorExc+' in 12 months', badge: priorExc>=3?'badge-red':priorExc>=1?'badge-amber':'badge-green' },
+    { label:'Sourcing Risk', val: sourcing.charAt(0).toUpperCase()+sourcing.slice(1)+' source', badge: sourcing==='single'?'badge-red':sourcing==='dual'?'badge-amber':'badge-green' },
+  ];
+
+  // ── ACTIONS ────────────────────────────────────────────────────────────────
+  const actions = generateActions(excType, cls, variancePct, daysLate, criticality, supplierName, rating, priorExc, sourcing);
+
+  // ── ESCALATION PATH ────────────────────────────────────────────────────────
+  const escNodes = [
+    { role:'Buyer / Analyst', detail:'Initial triage, documentation, notification', sla:'Same day', state: 'done' },
+    { role:'Procurement Manager', detail:'Review, authority decision, corrective action', sla:'1–2 business days', state: cls.includes('mgr')||cls.includes('vp') ? 'active' : 'future' },
+    { role:'VP Procurement', detail:'Executive escalation, supplier relationship action', sla:'2–3 business days', state: cls.includes('vp') ? 'active' : 'future' },
+    { role:'Quality Engineering', detail:'Technical disposition on quality-related exceptions', sla:'As required', state: excType==='quality'&&isCritical ? 'active' : 'future' },
+  ];
+
+  // ── RISK BREAKDOWN ─────────────────────────────────────────────────────────
+  const breakdown = [
+    { label:'Criticality', pct: (critScore[criticality]||10)/100*100, color:'#1d4ed8' },
+    { label:'Exception Type', pct: (typeScore[excType]||10)/100*100, color:'#7c3aed' },
+    { label:'Supplier Risk', pct: Math.max(0,(ratingScore[rating]||0)+priorExc*4)/100*100, color:'#b45309' },
+  ];
+
+  // ── SLA ────────────────────────────────────────────────────────────────────
+  const slaMap = {
+    approve: { time:'Same day', color: 'var(--green)', detail:'Buyer approves, codes in ERP, notifies supplier.' },
+    reject:  { time:'1–3 business days', color: 'var(--red)', detail:'Issue rejection notice, request credit memo, monitor supplier response.' },
+    'escalate-mgr': { time:'1–2 business days', color: 'var(--amber)', detail:'Buyer packages exception file and escalates to Procurement Manager for decision.' },
+    'escalate-vp':  { time:'Immediate', color: 'var(--purple)', detail:'Notify VP Procurement and QE same day. Hold all related shipments pending review.' },
+  };
+  const sla = slaMap[cls] || slaMap['escalate-mgr'];
+
+  // ── RENDER ─────────────────────────────────────────────────────────────────
+  document.getElementById('emptyState').style.display = 'none';
+  const ra = document.getElementById('resultArea');
+  ra.classList.remove('show');
+  void ra.offsetWidth; // force reflow for animation reset
+  ra.classList.add('show');
+
+  // PO summary bar
+  document.getElementById('poSummaryBar').innerHTML = `
+    <div class="po-field"><div class="po-field-label">PO Number</div><div class="po-field-val">${poNum}</div></div>
+    <div class="po-field"><div class="po-field-label">Supplier</div><div class="po-field-val">${supplier}</div><div class="po-field-sub">${{single:'Single Source ⚠',dual:'Dual Source',multi:'Multi Source'}[sourcing]||sourcing}</div></div>
+    <div class="po-field"><div class="po-field-label">PO Value</div><div class="po-field-val">${poValue>0?'$'+poValue.toLocaleString():'—'}</div></div>
+    <div class="po-field"><div class="po-field-label">Exception Amount</div><div class="po-field-val" style="color:${excAmt>0?'var(--red)':'var(--muted)'}">${excAmt>0?'+$'+excAmt.toLocaleString():daysLate>0?daysLate+'d late':'—'}</div></div>
+    <div class="po-field"><div class="po-field-label">Variance</div><div class="po-field-val" style="color:${variancePct>10?'var(--red)':variancePct>5?'var(--amber)':'var(--green)'}">${excAmt>0?variancePct.toFixed(1)+'%':daysLate>0?daysLate+' days':'N/A'}</div></div>
+  `;
+
+  // Disposition
+  const db = document.getElementById('dispositionBanner');
+  db.className = 'disposition-banner fade-in fd2 ' + cls;
+  document.getElementById('dispIcon').textContent = icon;
+  document.getElementById('dispEyebrow').textContent = 'Disposition Recommendation';
+  document.getElementById('dispVerdict').textContent = disposition;
+  document.getElementById('dispSub').textContent = sub;
+  document.getElementById('dispScore').textContent = riskScore;
+
+  // Risk
+  const riskColor = riskScore>=70?'#b91c1c':riskScore>=45?'#b45309':riskScore>=25?'#0369a1':'#15803d';
+  document.getElementById('riskVal').textContent = riskScore+' / 100';
+  document.getElementById('riskVal').style.color = riskColor;
+  const fill = document.getElementById('riskFill');
+  fill.style.background = riskColor;
+  setTimeout(()=>{ fill.style.width = riskScore+'%'; }, 100);
+
+  document.getElementById('riskBreakdown').innerHTML = breakdown.map(b=>`
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span style="font-size:11px;color:var(--muted)">${b.label}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--slate)">${Math.round(b.pct)}%</span>
+      </div>
+      <div style="height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+        <div style="height:100%;width:${b.pct}%;background:${b.color};border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1);"></div>
+      </div>
+    </div>
+  `).join('');
+
+  // Rationale
+  document.getElementById('rationaleText').innerHTML = rationale;
+
+  // Factors
+  document.getElementById('factorGrid').innerHTML = factors.map(f=>`
+    <div class="factor-item">
+      <div class="factor-label">${f.label}</div>
+      <div class="factor-val">${f.val}</div>
+      <span class="factor-badge ${f.badge}">${f.badge.includes('green')?'LOW RISK':f.badge.includes('amber')?'MODERATE':f.badge.includes('red')?'HIGH RISK':'INFO'}</span>
+    </div>
+  `).join('');
+
+  // Actions
+  document.getElementById('actionsList').innerHTML = actions.map((a,i)=>`
+    <div class="action-item">
+      <div class="action-num">${i+1}</div>
+      <div class="action-text">${a.text}</div>
+      <span class="action-owner">${a.owner}</span>
+    </div>
+  `).join('');
+
+  // Escalation path
+  document.getElementById('escPath').innerHTML = escNodes.map(n=>`
+    <div class="esc-node">
+      <div class="esc-node-left">
+        <div class="esc-circle ${n.state}">${n.state==='done'?'✓':n.state==='active'?'→':'○'}</div>
+        <div class="esc-line"></div>
+      </div>
+      <div class="esc-node-right">
+        <div class="esc-role ${n.state==='active'?'active':''}">${n.role}${n.state==='active'?' ←':''}</div>
+        <div class="esc-detail">${n.detail}</div>
+        <div class="esc-sla">SLA: ${n.sla}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // SLA
+  document.getElementById('slaContent').innerHTML = `
+    <div style="text-align:center;padding:8px 0 12px;">
+      <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:${sla.color};">${sla.time}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Target Resolution Time</div>
+    </div>
+    <div style="font-size:12px;color:var(--slate);line-height:1.6;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">${sla.detail}</div>
+  `;
+
+  // Timestamp
+  document.getElementById('timestamp').textContent =
+    'Generated: ' + new Date().toLocaleString('en-US', {dateStyle:'medium',timeStyle:'short'}) +
+    ' · ExceptionIQ v1.0 · MIS 435';
+}
+
+// ── ACTIONS GENERATOR ─────────────────────────────────────────────────────────
+function generateActions(excType, cls, variancePct, daysLate, criticality, supplier, rating, priorExc, sourcing) {
+  const actions = [];
+  const isCritical = criticality==='flight'||criticality==='safety';
+
+  if (excType==='price') {
+    actions.push({ text:`<strong>Request written justification</strong> from ${supplier} documenting the root cause of the price increase — material indices, labor rate changes, or overhead shifts.`, owner:'BUYER' });
+    if (variancePct > 5) actions.push({ text:`<strong>Review contract</strong> for price escalation clause, change-in-law provisions, and force majeure language before approving any variance.`, owner:'BUYER' });
+    if (variancePct > 10) actions.push({ text:`<strong>Solicit competitive quotes</strong> from alternate qualified suppliers. Leverage dual/multi-source options to validate market pricing.`, owner:'BUYER' });
+    actions.push({ text:`<strong>Issue formal Corrective Action Request (CAR)</strong> if price deviates more than 5% without pre-authorization per contract terms.`, owner:'BUYER / MGR' });
+  } else if (excType==='late') {
+    actions.push({ text:`<strong>Contact ${supplier} immediately</strong> to obtain a revised commitment date with written confirmation and recovery plan.`, owner:'BUYER' });
+    if (isCritical) actions.push({ text:`<strong>Assess production impact</strong> with Manufacturing and Scheduling — determine if safety stock draw-down or alternate workaround is available.`, owner:'BUYER / MFG' });
+    if (sourcing==='single') actions.push({ text:`<strong>Initiate emergency alternate supplier qualification review</strong> — single-source risk cannot remain unmitigated for a critical part.`, owner:'ENGINEERING' });
+    actions.push({ text:`<strong>Calculate liquidated damages</strong> per contract clause and issue formal notice to ${supplier} if delay exceeds contractual threshold.`, owner:'BUYER / LEGAL' });
+    if (priorExc >= 2) actions.push({ text:`<strong>Flag for Supplier Business Review (SBR)</strong> — third exception within 12 months triggers formal performance improvement plan.`, owner:'SUPPLY CHAIN MGR' });
+  } else if (excType==='quality') {
+    actions.push({ text:`<strong>Place all suspect parts on quality hold</strong> in ERP immediately. Do not release to production pending disposition.`, owner:'BUYER / QE' });
+    actions.push({ text:`<strong>Issue Supplier Corrective Action Request (SCAR)</strong> to ${supplier} with 48-hour acknowledgment requirement and 10-day root cause response deadline.`, owner:'QUALITY ENG' });
+    if (isCritical) actions.push({ text:`<strong>Notify VP Quality and VP Procurement</strong> — flight/safety-critical quality escapes require immediate executive visibility and potentially FAA/customer notification.`, owner:'VP QUALITY' });
+    actions.push({ text:`<strong>Determine containment action</strong>: return to supplier, rework in-house, or scrap. Document disposition in ERP quality module with photographic evidence.`, owner:'QE / BUYER' });
+  } else if (excType==='quantity') {
+    actions.push({ text:`<strong>Reconcile physical count</strong> against shipping documents, packing list, and PO. Photograph discrepancy for record.`, owner:'RECEIVING' });
+    actions.push({ text:`<strong>Contact ${supplier}</strong> within 24 hours with documented shortage. Request credit memo or expedited shipment of remaining quantity.`, owner:'BUYER' });
+    actions.push({ text:`<strong>Place invoice on hold</strong> in AP system until quantity discrepancy is resolved. Do not authorize full payment on partial receipt.`, owner:'BUYER / AP' });
+  } else {
+    actions.push({ text:`<strong>Document exception in ERP</strong> with full supporting materials — supplier correspondence, invoices, receiving records.`, owner:'BUYER' });
+    actions.push({ text:`<strong>Notify relevant stakeholders</strong> per escalation path and obtain required approvals before disposition.`, owner:'BUYER' });
+  }
+
+  if (cls.includes('mgr') || cls.includes('vp')) {
+    actions.push({ text:`<strong>Package escalation file</strong>: exception summary, risk score, supporting docs, and recommended disposition for management review.`, owner:'BUYER' });
+  }
+
+  return actions.slice(0,5);
+}
+
+function clearForm() {
+  ['poNum','poDate','supplier','poValue','excAmt','daysLate','notes','priorExc'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = id==='priorExc'?'0':'';
+  });
+  ['excType','criticality','supplierRating','sourcing'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.selectedIndex = 0;
+  });
+  document.getElementById('daysLateGroup').style.display='none';
+  document.getElementById('emptyState').style.display='flex';
+  document.getElementById('resultArea').classList.remove('show');
+}
+</script>
+</body>
+</html>
